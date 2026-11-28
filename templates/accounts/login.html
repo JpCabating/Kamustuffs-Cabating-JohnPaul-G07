@@ -1,21 +1,45 @@
-{% extends "base.html" %}
-{% block title %}Log in | Kamustuffs{% endblock %}
-{% block content %}
-  <div class="card-header">
-    <h2>Welcome back</h2>
-    <p>Log in to continue to Kamustuffs.</p>
-  </div>
-  <div class="card-body">
-    {% for message in messages %}<div class="msg">{{ message }}</div>{% endfor %}
-    <form method="post" novalidate>
-      {% csrf_token %}
-      {% if form.non_field_errors %}<div class="msg alert-error">{{ form.non_field_errors }}</div>{% endif %}
-      {% for field in form %}
-        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-        {{ field }}{{ field.errors }}
-      {% endfor %}
-      <button type="submit" class="btn">Log in</button>
-    </form>
-    <p class="alt">No account yet? <a href="{% url 'accounts:register' %}">Register</a></p>
-  </div>
+{% extends "accounts/auth_base.html" %} {% block title %}Log in |
+Kamustuffs{%endblock %} {% block content %}
+<h2>Welcome back</h2>
+<p class="sub">Log in with your school email to continue.</p>
+
+{% for message in messages %}
+<div class="msg">{{ message }}</div>
+{% endfor %}
+
+<form method="post" novalidate>
+  {% csrf_token %} {% if form.non_field_errors %}
+  <div class="msg error">{{ form.non_field_errors }}</div>
+  {% endif %}
+
+  <label for="{{ form.username.id_for_label }}">School email</label>
+  <input
+    type="email"
+    name="{{ form.username.html_name }}"
+    id="{{ form.username.id_for_label }}"
+    value="{{ form.username.value|default:'' }}"
+    placeholder="you@cit.edu"
+    autofocus
+    required
+  />
+  {{ form.username.errors }}
+
+  <label for="{{ form.password.id_for_label }}">Password</label>
+  <input
+    type="password"
+    name="{{ form.password.html_name }}"
+    id="{{ form.password.id_for_label }}"
+    placeholder="Enter your password"
+    required
+  />
+  {{ form.password.errors }}
+
+  <input type="hidden" name="next" value="{{ next }}" />
+  <button type="submit" class="btn">Log in</button>
+</form>
+
+<p class="alt">
+  New to Kamustuffs?
+  <a href="{% url 'accounts:register' %}">Create an account</a>
+</p>
 {% endblock %}
