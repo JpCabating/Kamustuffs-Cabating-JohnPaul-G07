@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}
+Item Details
+{% endblock %}
+
+{% block content %}
+
+<h1 class="page-title">{{ item.name }}</h1>
+<p class="page-sub">Item information and availability</p>
+
+<div class="card">
+    <div class="card-body">
+
+        {% if item.photo %}
+        <img src="{{ item.photo.url }}" alt="{{ item.name }}"
+            style="width: 100%; max-width: 400px; max-height: 350px; object-fit: contain;">
+        {% endif %}
+
+        <dl>
+
+            <dt>Item Name</dt>
+            <dd>{{ item.name }}</dd>
+
+            <dt>Category</dt>
+            <dd>{{ item.category.name }}</dd>
+
+            <dt>Description</dt>
+            <dd>{{ item.description }}</dd>
+
+            <dt>Owner</dt>
+            <dd>{{ item.owner.username }}</dd>
+
+            <dt>Status</dt>
+            <dd>{{ item.get_status_display }}</dd>
+
+            <dt>Date Posted</dt>
+            <dd>{{ item.created_at|date:"F j, Y" }}</dd>
+
+        </dl>
+
+        {% if user == item.owner and user.role == "member" %}
+        {% if item.status == "available" %}
+
+        <a href="{% url 'items:update' item.pk %}" class="btn">
+            Edit Item
+        </a>
+
+        <a href="{% url 'items:delete' item.pk %}" class="btn" style="background: #b91c1c; color: white;">
+            Delete Item
+        </a>
+
+        {% endif %}
+        {% endif %}
+
+        <a href="{% url 'items:list' %}" class="btn">
+            Back to Items
+        </a>
+
+    </div>
+</div>
+
+{% endblock %}

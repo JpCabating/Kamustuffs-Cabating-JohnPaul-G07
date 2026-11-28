@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}
+{{ title }}
+{% endblock %}
+
+{% block content %}
+
+<h1 class="page-title">{{ title }}</h1>
+<p class="page-sub">Enter the information about your item.</p>
+
+<div class="card">
+    <div class="card-body">
+
+        <form method="post" enctype="multipart/form-data">
+
+            {% csrf_token %}
+
+            {{ form.non_field_errors }}
+
+            {% for field in form %}
+
+            <div style="margin-bottom: 18px;">
+
+                <label for="{{ field.id_for_label }}">
+                    <strong>{{ field.label }}</strong>
+                </label>
+
+                <div style="margin-top: 6px;">
+                    {{ field }}
+                </div>
+
+                {% if field.help_text %}
+                <small>{{ field.help_text }}</small>
+                {% endif %}
+
+                {% for error in field.errors %}
+                <p style="color: #b91c1c;">
+                    {{ error }}
+                </p>
+                {% endfor %}
+
+            </div>
+
+            {% endfor %}
+
+            <button type="submit" class="btn">
+                Save Item
+            </button>
+
+            <a href="{% url 'items:list' %}" class="btn">
+                Cancel
+            </a>
+
+        </form>
+
+    </div>
+</div>
+
+{% endblock %}

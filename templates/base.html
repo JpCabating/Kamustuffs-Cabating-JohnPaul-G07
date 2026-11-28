@@ -257,6 +257,8 @@
 
         <a href="{% url 'accounts:profile' %}">Profile</a>
 
+        <a href="{% url 'items:list' %}">Browse Items</a>
+
         <span class="role-tag">{{ user.role }}</span>
 
         <form method="post" action="{% url 'accounts:logout' %}">
