@@ -1,37 +1,76 @@
-{% extends "base.html" %}
-{% block title %}Register | Kamustuffs{% endblock %}
-{% block content %}
-  <div class="card-header">
-    <h2>Create your account</h2>
-    <p>Join Kamustuffs in just a minute.</p>
+{% extends "accounts/auth_base.html" %} {% block title %}Register | Kamustuffs{%
+endblock %} {% block content %}
+<h2>Create your account</h2>
+<p class="sub">Use your school email to get started.</p>
+
+<form method="post" novalidate>
+  {% csrf_token %} {% if form.non_field_errors %}
+  <div class="msg error">{{ form.non_field_errors }}</div>
+  {% endif %}
+
+  <div class="row">
+    <div>
+      <label for="{{ form.first_name.id_for_label }}">First name</label>
+      <input
+        type="text"
+        name="{{ form.first_name.html_name }}"
+        id="{{ form.first_name.id_for_label }}"
+        value="{{ form.first_name.value|default:'' }}"
+        placeholder="Juan"
+        autofocus
+        required
+      />
+      {{ form.first_name.errors }}
+    </div>
+    <div>
+      <label for="{{ form.last_name.id_for_label }}">Last name</label>
+      <input
+        type="text"
+        name="{{ form.last_name.html_name }}"
+        id="{{ form.last_name.id_for_label }}"
+        value="{{ form.last_name.value|default:'' }}"
+        placeholder="Dela Cruz"
+        required
+      />
+      {{ form.last_name.errors }}
+    </div>
   </div>
-  <div class="card-body">
-    <form method="post" novalidate>
-      {% csrf_token %}
-      {% if form.non_field_errors %}<div class="msg alert-error">{{ form.non_field_errors }}</div>{% endif %}
 
-      <div class="row">
-        <div>
-          <label for="{{ form.first_name.id_for_label }}">{{ form.first_name.label }}</label>
-          {{ form.first_name }}{{ form.first_name.errors }}
-        </div>
-        <div>
-          <label for="{{ form.last_name.id_for_label }}">{{ form.last_name.label }}</label>
-          {{ form.last_name }}{{ form.last_name.errors }}
-        </div>
-      </div>
+  <label for="{{ form.school_email.id_for_label }}">School email</label>
+  <input
+    type="email"
+    name="{{ form.school_email.html_name }}"
+    id="{{ form.school_email.id_for_label }}"
+    value="{{ form.school_email.value|default:'' }}"
+    placeholder="you@cit.edu"
+    required
+  />
+  {{ form.school_email.errors }}
 
-      {% for field in form %}
-        {% if field.name != "first_name" and field.name != "last_name" %}
-          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-          {{ field }}
-          {% if field.help_text %}<div class="helptext">{{ field.help_text|safe }}</div>{% endif %}
-          {{ field.errors }}
-        {% endif %}
-      {% endfor %}
+  <label for="{{ form.password1.id_for_label }}">Password</label>
+  <input
+    type="password"
+    name="{{ form.password1.html_name }}"
+    id="{{ form.password1.id_for_label }}"
+    placeholder="At least 8 characters"
+    required
+  />
+  {{ form.password1.errors }}
 
-      <button type="submit" class="btn">Register</button>
-    </form>
-    <p class="alt">Already have an account? <a href="{% url 'accounts:login' %}">Log in</a></p>
-  </div>
+  <label for="{{ form.password2.id_for_label }}">Confirm password</label>
+  <input
+    type="password"
+    name="{{ form.password2.html_name }}"
+    id="{{ form.password2.id_for_label }}"
+    placeholder="Re-enter your password"
+    required
+  />
+  {{ form.password2.errors }}
+
+  <button type="submit" class="btn">Create account</button>
+</form>
+
+<p class="alt">
+  Already have an account? <a href="{% url 'accounts:login' %}">Log in</a>
+</p>
 {% endblock %}
