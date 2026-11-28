@@ -18,3 +18,6 @@ db.sqlite3
 # IDE settings
 .vscode/
 .idea/
+
+# Uploaded media
+media/

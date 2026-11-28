@@ -42,7 +42,9 @@ INSTALLED_APPS = [
     # Local apps
     'accounts',
     'dashboard',
+    "items",
 ]
+
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -148,3 +150,5 @@ AUTH_USER_MODEL = 'accounts.User'
 LOGIN_URL = 'accounts:login'
 LOGIN_REDIRECT_URL = 'dashboard:home'
 LOGOUT_REDIRECT_URL = 'accounts:login'
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
