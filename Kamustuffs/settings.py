@@ -130,7 +130,9 @@ MAILERS = {
     },
 }
 
+# Custom user model + school email rule (BR-01)
 AUTH_USER_MODEL = 'accounts.User'
+SCHOOL_EMAIL_DOMAIN = 'cit.edu'
 LOGIN_URL = 'accounts:login'
 LOGIN_REDIRECT_URL = 'dashboard:home'
 LOGOUT_REDIRECT_URL = 'accounts:login'
