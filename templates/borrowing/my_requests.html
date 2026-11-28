@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}
+My Requests
+{% endblock %}
+
+{% block content %}
+
+<h1 class="page-title">My Borrow Requests</h1>
+<p class="page-sub">Track and manage your borrowing transactions.</p>
+
+{% for record in requests %}
+
+<div class="card" style="margin-bottom: 20px;">
+    <div class="card-body">
+
+        <h2>{{ record.item.name }}</h2>
+
+        <dl>
+
+            <dt>Owner</dt>
+            <dd>{{ record.item.owner.username }}</dd>
+
+            <dt>Status</dt>
+            <dd>
+                <strong>{{ record.get_status_display }}</strong>
+            </dd>
+
+            <dt>Message</dt>
+            <dd>{{ record.message|default:"No message" }}</dd>
+
+            <dt>Requested On</dt>
+            <dd>{{ record.request_date|date:"F j, Y" }}</dd>
+
+            <dt>Expected Return Date</dt>
+            <dd>{{ record.due_date|date:"F j, Y" }}</dd>
+
+            {% if record.pickup_date %}
+            <dt>Picked Up On</dt>
+            <dd>{{ record.pickup_date|date:"F j, Y" }}</dd>
+            {% endif %}
+
+            {% if record.returned_at %}
+            <dt>Returned On</dt>
+            <dd>{{ record.returned_at|date:"F j, Y" }}</dd>
+            {% endif %}
+
+        </dl>
+
+        <a href="{% url 'items:detail' record.item.pk %}" class="btn">
+            View Item
+        </a>
+
+        {% if record.status == "pending" or record.status == "accepted" %}
+
+        <form method="post" action="{% url 'borrowing:update' record.pk 'cancel' %}" style="display: inline-block;">
+
+            {% csrf_token %}
+
+            <button type="submit" class="btn" style="background: #b91c1c; color: white;">
+                Cancel Request
+            </button>
+
+        </form>
+
+        {% endif %}
+
+    </div>
+</div>
+
+{% empty %}
+
+<div class="card">
+    <div class="card-body">
+
+        <p>You have not submitted any borrow requests yet.</p>
+
+        <a href="{% url 'items:list' %}" class="btn">
+            Browse Items
+        </a>
+
+    </div>
+</div>
+
+{% endfor %}
+
+{% endblock %}

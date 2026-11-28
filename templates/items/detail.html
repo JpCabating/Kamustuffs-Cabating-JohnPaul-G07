@@ -50,7 +50,25 @@ Item Details
             Delete Item
         </a>
 
+         {% endif %}
         {% endif %}
+
+        {% if user.role == "member" %}
+            {% if user != item.owner %}
+                {% if item.status == "available" %}
+        
+        <a href="{% url 'borrowing:request' item.pk %}" class="btn">
+            Request to Borrow
+        </a>
+        
+        {% else %}
+        
+        <p style="color: #b91c1c;">
+            This item is currently unavailable.
+        </p>
+        
+                {% endif %}
+            {% endif %}
         {% endif %}
 
         <a href="{% url 'items:list' %}" class="btn">

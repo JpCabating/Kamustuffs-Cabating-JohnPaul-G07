@@ -19,4 +19,12 @@ class ItemAdmin(admin.ModelAdmin):
     )
     list_filter = ("status", "category")
     search_fields = ("name", "description", "owner__username")
-    readonly_fields = ("created_at", "updated_at")
+    readonly_fields = (
+    "created_at",
+    "updated_at",
+    "status",
+    "owner",
+)
+
+def has_add_permission(self, request):
+    return False
