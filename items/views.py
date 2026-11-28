@@ -4,6 +4,7 @@ from django.core.exceptions import PermissionDenied
 from django.db.models import Q
 from django.db.models.deletion import ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
+from accounts.decorators import role_required
 
 from accounts.models import User
 from .forms import ItemForm
@@ -47,7 +48,7 @@ def item_detail(request, pk):
     )
 
 
-@login_required
+@role_required(User.Role.MEMBER)
 def item_create(request):
     if request.user.role != User.Role.MEMBER:
         raise PermissionDenied
@@ -75,7 +76,7 @@ def item_create(request):
     )
 
 
-@login_required
+@role_required(User.Role.MEMBER)
 def item_update(request, pk):
     item = get_object_or_404(Item, pk=pk)
 
@@ -116,7 +117,7 @@ def item_update(request, pk):
     )
 
 
-@login_required
+@role_required(User.Role.MEMBER)
 def item_delete(request, pk):
     item = get_object_or_404(Item, pk=pk)
 
