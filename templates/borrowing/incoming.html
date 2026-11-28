@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}
+Incoming Requests
+{% endblock %}
+
+{% block content %}
+
+<h1 class="page-title">Incoming Requests</h1>
+<p class="page-sub">Manage borrowing requests for your items.</p>
+
+{% for record in requests %}
+
+<div class="card" style="margin-bottom: 20px;">
+    <div class="card-body">
+
+        <h2>{{ record.item.name }}</h2>
+
+        <dl>
+
+            <dt>Borrower</dt>
+            <dd>{{ record.borrower.username }}</dd>
+
+            <dt>Borrower Email</dt>
+            <dd>{{ record.borrower.email }}</dd>
+
+            <dt>Status</dt>
+            <dd>
+                <strong>{{ record.get_status_display }}</strong>
+            </dd>
+
+            <dt>Message</dt>
+            <dd>{{ record.message|default:"No message" }}</dd>
+
+            <dt>Requested On</dt>
+            <dd>{{ record.request_date|date:"F j, Y" }}</dd>
+
+            <dt>Expected Return Date</dt>
+            <dd>{{ record.due_date|date:"F j, Y" }}</dd>
+
+            {% if record.pickup_date %}
+            <dt>Picked Up On</dt>
+            <dd>{{ record.pickup_date|date:"F j, Y" }}</dd>
+            {% endif %}
+
+            {% if record.returned_at %}
+            <dt>Returned On</dt>
+            <dd>{{ record.returned_at|date:"F j, Y" }}</dd>
+            {% endif %}
+
+        </dl>
+
+        {% if record.status == "pending" %}
+
+        <form method="post" action="{% url 'borrowing:update' record.pk 'accept' %}" style="display: inline-block;">
+
+            {% csrf_token %}
+
+            <button type="submit" class="btn" style="background: #15803d; color: white;">
+                Accept
+            </button>
+
+        </form>
+
+        <form method="post" action="{% url 'borrowing:update' record.pk 'decline' %}" style="display: inline-block;">
+
+            {% csrf_token %}
+
+            <button type="submit" class="btn" style="background: #b91c1c; color: white;">
+                Decline
+            </button>
+
+        </form>
+
+        {% elif record.status == "accepted" %}
+
+        <form method="post" action="{% url 'borrowing:update' record.pk 'pickup' %}">
+
+            {% csrf_token %}
+
+            <button type="submit" class="btn">
+                Confirm Pickup
+            </button>
+
+        </form>
+
+        {% elif record.status == "borrowed" %}
+
+        <form method="post" action="{% url 'borrowing:update' record.pk 'return' %}">
+
+            {% csrf_token %}
+
+            <button type="submit" class="btn" style="background: #15803d; color: white;">
+                Confirm Return
+            </button>
+
+        </form>
+
+        {% endif %}
+
+    </div>
+</div>
+
+{% empty %}
+
+<div class="card">
+    <div class="card-body">
+        <p>You have no incoming borrow requests yet.</p>
+    </div>
+</div>
+
+{% endfor %}
+
+{% endblock %}

@@ -1,17 +1,23 @@
-# Secrets
-.env
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
 
-# Virtual environments
+# Virtual environment
 .venv/
 venv/
 
-# Python cache
-__pycache__/
-*.py[cod]
-
-# Local database and uploads
+# Local database
 db.sqlite3
-media/
 
-# Editor
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# IDE settings
 .vscode/
+.idea/
+
+# Uploaded media
+media/
