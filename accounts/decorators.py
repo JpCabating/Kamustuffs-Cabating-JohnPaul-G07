@@ -12,8 +12,15 @@ def role_required(*roles):
         @wraps(view_func)
         def _wrapped(request, *args, **kwargs):
 
+            if not request.user.is_active:
+                raise PermissionDenied(
+                    "Your account is inactive."
+                )
+
             if request.user.role not in roles:
-                raise PermissionDenied
+                raise PermissionDenied(
+                    "You do not have permission to access this page."
+                )
 
             return view_func(request, *args, **kwargs)
 

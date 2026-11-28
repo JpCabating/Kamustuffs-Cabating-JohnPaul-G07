@@ -29,4 +29,10 @@ urlpatterns = [
         name="update"
     ),
 
+    path(
+    "transactions/",
+    views.transaction_list,
+    name="transactions"
+),
+
 ]
