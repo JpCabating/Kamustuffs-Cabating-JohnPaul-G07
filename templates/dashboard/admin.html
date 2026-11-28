@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}
+Admin Dashboard | Kamustuffs
+{% endblock %}
+
+{% block content %}
+
+<h1 class="page-title">Administrator Dashboard</h1>
+
+<p class="page-sub">
+  Welcome, {{ user.first_name|default:user.username }}.
+</p>
+
+<div class="stats">
+
+  <div class="stat">
+    <div class="num">{{ total_users }}</div>
+    <div class="label">Total Users</div>
+  </div>
+
+  <div class="stat">
+    <div class="num">{{ total_students }}</div>
+    <div class="label">Total Members</div>
+  </div>
+
+  <div class="stat">
+    <div class="num">{{ total_admins }}</div>
+    <div class="label">Administrators</div>
+  </div>
+
+  <div class="stat">
+    <div class="num">{{ suspended_users }}</div>
+    <div class="label">Inactive Users</div>
+  </div>
+
+</div>
+
+<div class="card">
+  <div class="card-header">
+    Recent Users
+  </div>
+
+  <div class="card-body">
+    <table>
+      <thead>
+        <tr>
+          <th>Username</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th>Date Joined</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        {% for account in recent_users %}
+        <tr>
+          <td>{{ account.username }}</td>
+          <td>{{ account.email }}</td>
+
+          <td>{{ account.get_role_display }}</td>
+
+          <td>
+            {% if account.is_active %}
+            Active
+            {% else %}
+            Inactive
+            {% endif %}
+          </td>
+
+          <td>{{ account.date_joined|date:"M d, Y" }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="5">No users found.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}
