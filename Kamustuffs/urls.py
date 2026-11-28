@@ -9,6 +9,7 @@ urlpatterns = [
     path('accounts/', include('accounts.urls')),
     path('', include('dashboard.urls')),
     path("items/", include("items.urls")),
+    path("borrowing/", include("borrowing.urls")),
 ]
 
 if settings.DEBUG:

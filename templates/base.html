@@ -259,6 +259,18 @@
 
         <a href="{% url 'items:list' %}">Browse Items</a>
 
+        {% if user.role == "member" %}
+        
+        <a href="{% url 'borrowing:my_requests' %}">
+          My Requests
+        </a>
+        
+        <a href="{% url 'borrowing:incoming' %}">
+          Incoming Requests
+        </a>
+        
+        {% endif %}
+
         <span class="role-tag">{{ user.role }}</span>
 
         <form method="post" action="{% url 'accounts:logout' %}">
