@@ -329,7 +329,7 @@ def update_request(request, pk, action):
 
 
 # Admin and Staff transaction monitoring
-@role_required(User.Role.ADMIN, User.Role.STAFF)
+@role_required(User.Role.ADMIN)
 def transaction_list(request):
 
     records = BorrowRequest.objects.select_related(

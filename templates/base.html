@@ -259,23 +259,23 @@
 
         <a href="{% url 'items:list' %}">Browse Items</a>
 
-      {% if user.role == "member" %}
-      
-      <a href="{% url 'borrowing:my_requests' %}">
-        My Requests
-      </a>
-      
-      <a href="{% url 'borrowing:incoming' %}">
-        Incoming Requests
-      </a>
-      
-      {% elif user.role == "admin" or user.role == "staff" %}
-      
-      <a href="{% url 'borrowing:transactions' %}">
-        Transactions
-      </a>
-      
-      {% endif %}
+    {% if user.role == "member" %}
+    
+    <a href="{% url 'borrowing:my_requests' %}">
+      My Requests
+    </a>
+    
+    <a href="{% url 'borrowing:incoming' %}">
+      Incoming Requests
+    </a>
+    
+    {% elif user.role == "admin" %}
+    
+    <a href="{% url 'borrowing:transactions' %}">
+      Transactions
+    </a>
+    
+    {% endif %}
 
         <span class="role-tag">{{ user.role }}</span>
 
