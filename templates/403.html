@@ -1,0 +1,16 @@
+{% extends "base.html" %} {% block title %}Access Denied | Kamustuffs{% endblock
+%} {% block content %}
+
+<div class="card">
+  <div class="card-header">
+    <h2>403 - Access Denied</h2>
+  </div>
+
+  <div class="card-body">
+    <p>You do not have permission to access this page.</p>
+
+    <a class="btn" href="{% url 'dashboard:home' %}"> Back to Dashboard </a>
+  </div>
+</div>
+
+{% endblock %}

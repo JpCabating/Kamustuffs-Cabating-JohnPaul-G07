@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import UserCreationForm
+from django.core.exceptions import ValidationError
 
 User = get_user_model()
 
@@ -19,3 +20,26 @@ class RegistrationForm(UserCreationForm):
         if User.objects.filter(email__iexact=email).exists():
             raise forms.ValidationError("An account with this email already exists.")
         return email
+
+
+class ProfileForm(forms.ModelForm):
+
+    class Meta:
+        model = User
+        fields = ("first_name", "last_name")
+
+    def clean_first_name(self):
+        value = self.cleaned_data["first_name"].strip()
+
+        if not value:
+            raise ValidationError("First name is required.")
+
+        return value
+
+    def clean_last_name(self):
+        value = self.cleaned_data["last_name"].strip()
+
+        if not value:
+            raise ValidationError("Last name is required.")
+
+        return value
