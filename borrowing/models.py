@@ -75,6 +75,29 @@ class BorrowRequest(models.Model):
                 ),
                 name="unique_active_borrower_request"
             ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    status__in=[
+                        "pending",
+                        "accepted",
+                        "declined",
+                        "borrowed",
+                        "returned",
+                        "cancelled"
+                    ]
+                ),
+                name="valid_borrow_request_status"
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(returned_at__isnull=True)
+                    | models.Q(
+                        pickup_date__isnull=False,
+                        returned_at__gte=models.F("pickup_date")
+                    )
+                ),
+                name="valid_return_timestamp"
+            ),
         ]
 
     def __str__(self):
