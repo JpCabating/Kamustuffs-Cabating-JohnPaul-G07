@@ -3,7 +3,11 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction, IntegrityError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import (
+    require_POST,
+    require_safe,
+    require_http_methods,
+)
 
 from accounts.decorators import role_required
 from accounts.models import User
@@ -15,38 +19,44 @@ from .models import BorrowRequest
 
 # Send a borrow request
 @role_required(User.Role.MEMBER)
+@require_http_methods(["GET", "POST"])
 def request_item(request, pk):
 
-    if request.user.role != User.Role.MEMBER:
-        raise PermissionDenied
+    item = get_object_or_404(
+        Item.objects.select_related("owner", "category"),
+        pk=pk
+    )
 
-    item = get_object_or_404(Item, pk=pk)
-
-    if item.owner == request.user:
+    if item.owner_id == request.user.id:
         messages.error(
-            request, "You cannot borrow your own item."
+            request,
+            "You cannot borrow your own item."
         )
         return redirect("items:detail", pk=pk)
 
     if item.status != Item.Status.AVAILABLE:
         messages.error(
-            request, "This item is currently unavailable."
+            request,
+            "This item is currently unavailable."
         )
         return redirect("items:detail", pk=pk)
+
+    active_statuses = [
+        BorrowRequest.Status.PENDING,
+        BorrowRequest.Status.ACCEPTED,
+        BorrowRequest.Status.BORROWED,
+    ]
 
     existing = BorrowRequest.objects.filter(
         item=item,
         borrower=request.user,
-        status__in=[
-            BorrowRequest.Status.PENDING,
-            BorrowRequest.Status.ACCEPTED,
-            BorrowRequest.Status.BORROWED,
-        ]
+        status__in=active_statuses
     ).exists()
 
     if existing:
         messages.error(
-            request, "You already have an active request."
+            request,
+            "You already have an active request."
         )
         return redirect("borrowing:my_requests")
 
@@ -64,30 +74,59 @@ def request_item(request, pk):
                         pk=pk
                     )
 
-                    if locked_item.status != Item.Status.AVAILABLE:
+                    if locked_item.owner_id == request.user.id:
                         messages.error(
-                            request, "Item is unavailable."
+                            request,
+                            "You cannot borrow your own item."
                         )
                         return redirect("items:detail", pk=pk)
+
+                    if locked_item.status != Item.Status.AVAILABLE:
+                        messages.error(
+                            request,
+                            "This item is no longer available."
+                        )
+                        return redirect("items:detail", pk=pk)
+
+                    if BorrowRequest.objects.filter(
+                        item=locked_item,
+                        borrower=request.user,
+                        status__in=active_statuses
+                    ).exists():
+
+                        messages.error(
+                            request,
+                            "You already have an active request."
+                        )
+                        return redirect("borrowing:my_requests")
 
                     borrow_request = form.save(commit=False)
                     borrow_request.item = locked_item
                     borrow_request.borrower = request.user
+                    borrow_request.status = BorrowRequest.Status.PENDING
                     borrow_request.save()
 
             except IntegrityError:
 
                 messages.error(
-                    request, "An active request already exists."
+                    request,
+                    "Unable to submit the request due to a transaction conflict."
                 )
 
                 return redirect("borrowing:my_requests")
 
             messages.success(
-                request, "Borrow request sent successfully."
+                request,
+                "Borrow request sent successfully."
             )
 
             return redirect("borrowing:my_requests")
+
+        else:
+            messages.error(
+                request,
+                "Please correct the errors below."
+            )
 
     else:
         form = BorrowRequestForm()
@@ -104,16 +143,15 @@ def request_item(request, pk):
 
 # Display the member's borrowing requests
 @role_required(User.Role.MEMBER)
+@require_safe
 def my_requests(request):
-
-    if request.user.role != User.Role.MEMBER:
-        raise PermissionDenied
 
     requests = BorrowRequest.objects.filter(
         borrower=request.user
     ).select_related(
         "item",
-        "item__owner"
+        "item__owner",
+        "item__category"
     )
 
     return render(
@@ -125,16 +163,15 @@ def my_requests(request):
 
 # Display incoming requests for the member's items
 @role_required(User.Role.MEMBER)
+@require_safe
 def incoming_requests(request):
-
-    if request.user.role != User.Role.MEMBER:
-        raise PermissionDenied
 
     requests = BorrowRequest.objects.filter(
         item__owner=request.user
     ).select_related(
         "item",
-        "borrower"
+        "borrower",
+        "item__category"
     )
 
     return render(
@@ -149,10 +186,13 @@ def incoming_requests(request):
 @require_POST
 def update_request(request, pk, action):
 
-    if request.user.role != User.Role.MEMBER:
-        raise PermissionDenied
-
     Status = BorrowRequest.Status
+
+    destination = (
+        "borrowing:my_requests"
+        if action == "cancel"
+        else "borrowing:incoming"
+    )
 
     try:
         with transaction.atomic():
@@ -178,8 +218,6 @@ def update_request(request, pk, action):
                 if record.borrower_id != request.user.id:
                     raise PermissionDenied
 
-                destination = "borrowing:my_requests"
-
                 if record.status not in [
                     Status.PENDING,
                     Status.ACCEPTED
@@ -187,23 +225,33 @@ def update_request(request, pk, action):
 
                     messages.error(
                         request,
-                        "Cannot cancel this request."
+                        "This request cannot be cancelled."
                     )
 
                     return redirect(destination)
 
                 if record.status == Status.ACCEPTED:
+
+                    if item.status != Item.Status.RESERVED:
+                        messages.error(
+                            request,
+                            "Item status conflict. Cannot cancel request."
+                        )
+                        return redirect(destination)
+
                     item.status = Item.Status.AVAILABLE
 
                 record.status = Status.CANCELLED
+
+                success_message = (
+                    "Borrow request cancelled successfully."
+                )
 
             # Item owner manages incoming requests
             else:
 
                 if item.owner_id != request.user.id:
                     raise PermissionDenied
-
-                destination = "borrowing:incoming"
 
                 # Accept a borrow request
                 if action == "accept":
@@ -216,7 +264,7 @@ def update_request(request, pk, action):
 
                         messages.error(
                             request,
-                            "Request cannot be accepted."
+                            "This request cannot be accepted."
                         )
 
                         return redirect(destination)
@@ -235,6 +283,10 @@ def update_request(request, pk, action):
                         updated_at=timezone.now()
                     )
 
+                    success_message = (
+                        "Borrow request accepted successfully."
+                    )
+
                 # Decline a borrow request
                 elif action == "decline":
 
@@ -242,12 +294,16 @@ def update_request(request, pk, action):
 
                         messages.error(
                             request,
-                            "Invalid request status."
+                            "Only pending requests can be declined."
                         )
 
                         return redirect(destination)
 
                     record.status = Status.DECLINED
+
+                    success_message = (
+                        "Borrow request declined successfully."
+                    )
 
                 # Confirm item pickup
                 elif action == "pickup":
@@ -268,12 +324,17 @@ def update_request(request, pk, action):
                     record.pickup_date = timezone.now()
                     item.status = Item.Status.BORROWED
 
+                    success_message = (
+                        "Item pickup confirmed successfully."
+                    )
+
                 # Confirm item return
                 elif action == "return":
 
                     if (
                         record.status != Status.BORROWED
                         or item.status != Item.Status.BORROWED
+                        or record.pickup_date is None
                     ):
 
                         messages.error(
@@ -287,17 +348,21 @@ def update_request(request, pk, action):
                     record.returned_at = timezone.now()
                     item.status = Item.Status.AVAILABLE
 
+                    success_message = (
+                        "Item returned successfully."
+                    )
+
                 # Reject invalid actions
                 else:
 
                     messages.error(
                         request,
-                        "Invalid action."
+                        "Invalid transaction action."
                     )
 
                     return redirect(destination)
 
-            # Save transaction and item status
+            # Save both records atomically
             record.save()
 
             item.save(
@@ -314,27 +379,25 @@ def update_request(request, pk, action):
             "Transaction conflict. Please try again."
         )
 
-        return redirect(
-            "borrowing:my_requests"
-            if action == "cancel"
-            else "borrowing:incoming"
-        )
+        return redirect(destination)
 
     messages.success(
         request,
-        "Transaction updated successfully."
+        success_message
     )
 
     return redirect(destination)
 
 
-# Admin and Staff transaction monitoring
+# Admin transaction monitoring
 @role_required(User.Role.ADMIN)
+@require_safe
 def transaction_list(request):
 
     records = BorrowRequest.objects.select_related(
         "item",
         "item__owner",
+        "item__category",
         "borrower"
     ).all()
 

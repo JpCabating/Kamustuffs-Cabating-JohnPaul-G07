@@ -53,5 +53,26 @@ class Item(models.Model):
     class Meta:
         ordering = ["-created_at"]
 
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(
+                    status__in=[
+                        "available",
+                        "reserved",
+                        "borrowed",
+                    ]
+                ),
+                name="valid_item_status"
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(name=""),
+                name="item_name_not_empty"
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(description=""),
+                name="item_description_not_empty"
+            ),
+        ]
+
     def __str__(self):
         return self.name
