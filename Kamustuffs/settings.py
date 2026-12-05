@@ -14,19 +14,45 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-load_dotenv(BASE_DIR / '.env')
+def env_flag(name):
+    return os.getenv(name, "").strip().lower() in {"true", "1", "yes", "on"}
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
-SECRET_KEY = os.environ['SECRET_KEY']
+def required_env(name):
+    value = os.getenv(name)
+    if not value or not value.strip():
+        raise ImproperlyConfigured(f"Set the {name} environment variable.")
+    return value
 
-DEBUG = os.getenv('DEBUG', 'False') == 'True'
 
-ALLOWED_HOSTS = [h.strip() for h in os.getenv('ALLOWED_HOSTS', '').split(',') if h.strip()]
+def env_list(name, default=""):
+    return [value.strip() for value in os.getenv(name, default).split(",") if value.strip()]
+
+
+# Render sets RENDER=true. Local dotenv files are only loaded outside production.
+PRODUCTION = env_flag("RENDER") or os.getenv("KAMUSTUFFS_ENV") == "production"
+if not PRODUCTION:
+    load_dotenv(BASE_DIR / ".env")
+
+SECRET_KEY = required_env("SECRET_KEY")
+DEBUG = not PRODUCTION and env_flag("DEBUG")
+ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "" if PRODUCTION else "localhost,127.0.0.1")
+CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS")
+
+if PRODUCTION:
+    if not ALLOWED_HOSTS or "*" in ALLOWED_HOSTS:
+        raise ImproperlyConfigured("Set ALLOWED_HOSTS to the deployed hostnames.")
+
+    # Render terminates TLS and forwards the request scheme.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 31_536_000
 
 
 # Application definition
@@ -56,6 +82,8 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
+if PRODUCTION:
+    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
 
 ROOT_URLCONF = 'Kamustuffs.urls'
 
@@ -80,7 +108,10 @@ WSGI_APPLICATION = 'Kamustuffs.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-if os.getenv('USE_SQLITE', 'False') == 'True':
+if PRODUCTION and env_flag("USE_SQLITE"):
+    raise ImproperlyConfigured("SQLite is disabled in production. Unset USE_SQLITE.")
+
+if not PRODUCTION and env_flag("USE_SQLITE"):
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
@@ -92,11 +123,11 @@ else:
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
             'NAME': os.environ.get('DB_NAME', 'postgres'),
-            'USER': os.environ['DB_USER'],
-            'PASSWORD': os.environ['DB_PASSWORD'],
-            'HOST': os.environ['DB_HOST'],
+            'USER': required_env("DB_USER"),
+            'PASSWORD': required_env("DB_PASSWORD"),
+            'HOST': required_env("DB_HOST"),
             'PORT': os.environ.get('DB_PORT', '5432'),
-            'OPTIONS': {'sslmode': 'require'},
+            'OPTIONS': {'sslmode': 'require', 'connect_timeout': 10},
         }
     }
 
@@ -135,17 +166,46 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
-STATIC_URL = 'static/'
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
+if PRODUCTION:
+    S3_ENDPOINT = required_env("SUPABASE_S3_ENDPOINT")
+    if not S3_ENDPOINT.startswith("https://"):
+        raise ImproperlyConfigured("SUPABASE_S3_ENDPOINT must use HTTPS.")
+
+    STORAGES = {
+        "staticfiles": {
+            "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        },
+        "default": {
+            "BACKEND": "storages.backends.s3.S3Storage",
+            "OPTIONS": {
+                "endpoint_url": S3_ENDPOINT,
+                "region_name": required_env("SUPABASE_S3_REGION"),
+                "bucket_name": required_env("SUPABASE_S3_BUCKET"),
+                "access_key": required_env("SUPABASE_S3_ACCESS_KEY_ID"),
+                "secret_key": required_env("SUPABASE_S3_SECRET_ACCESS_KEY"),
+                "addressing_style": "path",
+                "signature_version": "s3v4",
+                "default_acl": None,
+                "querystring_auth": True,
+                "querystring_expire": 3600,
+                "file_overwrite": False,
+            },
+        },
+    }
 
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
-}
+if not PRODUCTION:
+    MAILERS = {
+        'default': {
+            'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+        },
+    }
 
 AUTH_USER_MODEL = 'accounts.User'
 LOGIN_URL = 'accounts:login'
