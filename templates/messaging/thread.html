@@ -1,0 +1,19 @@
+<div class="message-thread-state stack" data-last="{{ last_message }}" data-status="{{ record.status }}" data-open="{{ thread.is_open|yesno:'yes,no' }}" data-unread="{{ has_unread|yesno:'yes,no' }}">
+  <div class="message-thread-status">
+    {% include "components/status.html" %}
+    {% if not thread.is_open %}<p class="muted">This conversation is closed. You can still read its history.</p>{% endif %}
+  </div>
+  {% if history %}
+    <ol class="message-history" aria-label="Message history">
+      {% for entry in history %}
+        <li class="message-bubble{% if entry.sender_id == user.pk %} message-sent{% endif %}">
+          <p class="message-byline"><strong>{% if entry.sender_id == user.pk %}You{% else %}{{ entry.sender.username }}{% endif %}</strong>
+            <time datetime="{{ entry.created_at|date:'c' }}">{{ entry.created_at|date:"M j · g:i A" }}</time></p>
+          <p class="message-body">{{ entry.content }}</p>
+        </li>
+      {% endfor %}
+    </ol>
+  {% else %}
+    <p class="empty">No messages yet.</p>
+  {% endif %}
+</div>

@@ -1,4 +1,4 @@
-{% load static %}
+{% load static messaging %}
 <!doctype html>
 <html lang="en">
 <head>
@@ -37,6 +37,10 @@
           {% if user.role == "member" %}
             {% include "components/nav_link.html" with route="borrowing:my_requests" label="My requests" section="borrowing:my_requests" %}
             {% include "components/nav_link.html" with route="borrowing:incoming" label="Incoming requests" section="borrowing:incoming" %}
+            {% unread_message_count user as unread_count %}
+            <a class="message-nav" href="{% url 'borrowing:messages' %}"{% if request.resolver_match.url_name == "messages" or request.resolver_match.url_name == "conversation" %} aria-current="page"{% endif %}>
+              Messages <span id="message-nav-count" class="message-count" aria-label="{{ unread_count }} unread messages"{% if not unread_count %} hidden{% endif %}>{{ unread_count }}</span>
+            </a>
           {% elif user.role == "admin" %}
             {% include "components/nav_link.html" with route="borrowing:transactions" label="Transactions" section="borrowing:transactions" %}
           {% endif %}

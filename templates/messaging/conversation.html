@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Conversation | Kamustuffs{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'borrowing:messages' %}">Back to Messages</a>
+<header class="page-heading">
+  <div><h1>{{ participant.username }}</h1><p><a href="{% url 'items:detail' record.item_id %}">{{ record.item.name }}</a></p></div>
+</header>
+<div class="message-workspace">
+  <aside class="message-workspace-inbox" aria-label="Your conversations">
+    <h2>Conversations</h2>
+    {% include "messaging/list.html" with active_request_id=record.pk %}
+  </aside>
+  <section class="panel message-conversation" aria-label="Conversation with {{ participant.username }}">
+    <div id="message-thread" data-refresh="{% url 'borrowing:message_refresh' record.pk %}">
+      {% include "messaging/thread.html" %}
+    </div>
+    <p id="message-update" class="message-announcement" role="status"></p>
+    <form id="message-read" method="post" action="{% url 'borrowing:message_read' record.pk %}"{% if not has_unread %} hidden{% endif %}>
+      {% csrf_token %}
+      <input type="hidden" name="through" value="{{ last_message }}">
+      <button class="button secondary" type="submit">Mark messages as read</button>
+    </form>
+    <form id="message-composer" method="post" class="form-stack"{% if not thread.is_open %} hidden{% endif %}>
+      {% csrf_token %}
+      {% include "components/fields.html" %}
+      <div class="actions"><button class="button" type="submit">Send</button></div>
+    </form>
+  </section>
+</div>
+<script defer src="{% static 'kamustuffs/messaging.js' %}"></script>
+{% endblock %}

@@ -106,3 +106,52 @@ class BorrowRequest(models.Model):
             f"{self.item.name} - "
             f"{self.get_status_display()}"
         )
+
+
+class ConversationQuerySet(models.QuerySet):
+    def for_participant(self, user):
+        return self.filter(
+            models.Q(borrow_request__borrower=user)
+            | models.Q(borrow_request__item__owner=user)
+        )
+
+
+class Conversation(models.Model):
+    borrow_request = models.OneToOneField(
+        BorrowRequest, on_delete=models.CASCADE, related_name="conversation"
+    )
+
+    objects = ConversationQuerySet.as_manager()
+
+    @property
+    def is_open(self):
+        return self.borrow_request.status in (
+            BorrowRequest.Status.PENDING,
+            BorrowRequest.Status.ACCEPTED,
+            BorrowRequest.Status.BORROWED,
+        )
+
+
+class Message(models.Model):
+    MAX_LENGTH = 2000
+
+    conversation = models.ForeignKey(
+        Conversation, on_delete=models.CASCADE, related_name="messages"
+    )
+    sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    content = models.CharField(max_length=MAX_LENGTH)
+    created_at = models.DateTimeField(auto_now_add=True)
+    read_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["conversation", "id"]),
+            models.Index(fields=["conversation", "read_at"]),
+        ]
+
+    @classmethod
+    def unread_for(cls, user):
+        return cls.objects.filter(
+            conversation__in=Conversation.objects.for_participant(user),
+            read_at__isnull=True,
+        ).exclude(sender=user)

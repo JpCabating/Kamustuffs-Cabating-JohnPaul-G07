@@ -1,0 +1,23 @@
+{% if threads %}
+  <ul class="message-inbox panel" aria-label="Conversations">
+    {% for thread in threads %}
+      {% with record=thread.borrow_request %}
+        <li>
+          <a class="message-row" href="{% url 'borrowing:conversation' record.pk %}"{% if active_request_id == record.pk %} aria-current="page"{% endif %}>
+            <div class="message-row-main">
+              <strong>{% if record.borrower_id == user.pk %}{{ record.item.owner.username }}{% else %}{{ record.borrower.username }}{% endif %}</strong>
+              <span>{{ record.item.name }} · {{ record.get_status_display }}</span>
+              <span class="message-preview">{{ thread.latest_content|default:"No messages yet" }}</span>
+            </div>
+            <div class="message-row-meta">
+              <time datetime="{{ thread.activity_at|date:'c' }}">{{ thread.activity_at|date:"M j, Y · g:i A" }}</time>
+              {% if thread.unread %}<span class="message-count">{{ thread.unread }} unread</span>{% endif %}
+            </div>
+          </a>
+        </li>
+      {% endwith %}
+    {% endfor %}
+  </ul>
+{% else %}
+  <p class="panel empty">No conversations yet. A conversation opens when a borrowing request is submitted.</p>
+{% endif %}
