@@ -32,4 +32,5 @@
   {% elif record.status == "pending" or record.status == "accepted" %}
     {% include "borrowing/action.html" with action="cancel" label="Cancel request" button_style="danger-outline" confirm="This closes your borrowing request. A reserved item becomes available again." %}
   {% endif %}
+  <div class="actions"><a class="button secondary" href="{% url 'borrowing:conversation' record.pk %}">Message</a></div>
 </article>
