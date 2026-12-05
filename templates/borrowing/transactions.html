@@ -1,131 +1,28 @@
 {% extends "base.html" %}
-
-{% block title %}
-Transaction Monitoring
-{% endblock %}
-
+{% block title %}Transactions | Kamustuffs{% endblock %}
 {% block content %}
-
-<h1 class="page-title">Transaction Monitoring</h1>
-
-<p class="page-sub">
-    Monitor all borrowing transactions in Kamustuffs.
-</p>
-
-<div class="card" style="margin-bottom: 20px;">
-    <div class="card-body">
-
-        <form method="get">
-
-            <label for="status">
-                Filter by Status:
-            </label>
-
-            <select name="status" id="status">
-
-                <option value="">
-                    All Transactions
-                </option>
-
-                {% for value, label in statuses %}
-
-                {% if selected_status == value %}
-
-                <option value="{{ value }}" selected>
-                    {{ label }}
-                </option>
-
-                {% else %}
-
-                <option value="{{ value }}">
-                    {{ label }}
-                </option>
-
-                {% endif %}
-
-                {% endfor %}
-
-            </select>
-
-            <button type="submit" class="btn">
-                Filter
-            </button>
-
-            <a href="{% url 'borrowing:transactions' %}" class="btn">
-                Reset
-            </a>
-
-        </form>
-
+<header class="page-heading">
+  <div><h1>Transactions</h1><p>Review borrowing records across the community.</p></div>
+</header>
+<div class="page-stack">
+  <form method="get" class="panel filters single" aria-label="Filter transactions">
+    <div class="field">
+      <label for="status">Transaction status</label>
+      <select name="status" id="status">
+        <option value="">All statuses</option>
+        {% for value, label in statuses %}
+          <option value="{{ value }}"{% if selected_status == value %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
     </div>
+    <div class="actions">
+      <button class="button" type="submit">Filter</button>
+      {% if selected_status %}<a class="button secondary" href="{% url 'borrowing:transactions' %}">Reset</a>{% endif %}
+    </div>
+  </form>
+  <section class="panel" aria-labelledby="records-heading">
+    <div class="panel-heading"><h2 id="records-heading">Borrowing records</h2></div>
+    {% include "components/transaction_table.html" with table_heading="records-heading" empty_message="No transactions match the current filter." %}
+  </section>
 </div>
-
-<div class="card">
-
-    <div class="card-header">
-        <strong>Borrowing Records</strong>
-    </div>
-
-    <div class="card-body" style="overflow-x: auto;">
-
-        <table style="width: 100%;">
-
-            <thead>
-                <tr>
-                    <th>Item</th>
-                    <th>Owner</th>
-                    <th>Borrower</th>
-                    <th>Status</th>
-                    <th>Request Date</th>
-                    <th>Due Date</th>
-                </tr>
-            </thead>
-
-            <tbody>
-
-                {% for record in records %}
-
-                <tr>
-
-                    <td>{{ record.item.name }}</td>
-
-                    <td>
-                        {{ record.item.owner.username }}
-                    </td>
-
-                    <td>
-                        {{ record.borrower.username }}
-                    </td>
-
-                    <td>
-                        {{ record.get_status_display }}
-                    </td>
-
-                    <td>
-                        {{ record.request_date|date:"M d, Y" }}
-                    </td>
-
-                    <td>
-                        {{ record.due_date|date:"M d, Y" }}
-                    </td>
-
-                </tr>
-
-                {% empty %}
-
-                <tr>
-                    <td colspan="6">
-                        No transactions found.
-                    </td>
-                </tr>
-
-                {% endfor %}
-
-            </tbody>
-
-        </table>
-
-    </div>
-</div>
-
 {% endblock %}

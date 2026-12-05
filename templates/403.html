@@ -1,33 +1,17 @@
 {% extends "base.html" %}
-
-{% block title %}
-Access Denied
-{% endblock %}
-
+{% block title %}Access denied | Kamustuffs{% endblock %}
 {% block content %}
-
-<div class="card" style="text-align: center; padding: 40px;">
-
-  <h1 style="font-size: 72px; color: #800020;">
-    403
-  </h1>
-
-  <h2>Access Denied</h2>
-
-  <p>
-    You do not have permission to access this page
-    or perform this action.
-  </p>
-
-  <p>
-    Please contact an administrator if you believe
-    this is an error.
-  </p>
-
-  <a href="{% url 'dashboard:home' %}" class="btn">
-    Return to Dashboard
-  </a>
-
-</div>
-
+<section class="panel narrow stack" aria-labelledby="error-title">
+  <p class="error-code">Error 403</p>
+  <h1 id="error-title">Access denied</h1>
+  <p class="muted">Your account doesn’t have permission to open this page or perform this action. Contact an administrator if you think you should have access.</p>
+  <div class="actions">
+    {% if user.is_authenticated %}
+      <a class="button" href="{% url 'dashboard:home' %}">Back to dashboard</a>
+      <a class="button secondary" href="{% url 'items:list' %}">Browse items</a>
+    {% else %}
+      <a class="button" href="{% url 'accounts:login' %}">Go to sign in</a>
+    {% endif %}
+  </div>
+</section>
 {% endblock %}

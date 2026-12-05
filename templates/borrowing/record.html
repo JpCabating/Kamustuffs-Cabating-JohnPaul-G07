@@ -1,0 +1,35 @@
+<article class="record">
+  <header class="record-heading">
+    <h2><a href="{% url 'items:detail' record.item.pk %}">{{ record.item.name }}</a></h2>
+    {% include "components/status.html" %}
+  </header>
+  <dl class="metadata">
+    {% if incoming %}
+      <div><dt>Borrower</dt><dd>{{ record.borrower.username }}</dd></div>
+      <div><dt>Borrower email</dt><dd>{{ record.borrower.email|default:"Not provided" }}</dd></div>
+    {% else %}
+      <div><dt>Owner</dt><dd>{{ record.item.owner.username }}</dd></div>
+    {% endif %}
+    <div><dt>Requested</dt><dd>{{ record.request_date|date:"M j, Y" }}</dd></div>
+    <div><dt>Return due</dt><dd>{{ record.due_date|date:"M j, Y" }}</dd></div>
+    {% if record.pickup_date %}<div><dt>Picked up</dt><dd>{{ record.pickup_date|date:"M j, Y" }}</dd></div>{% endif %}
+    {% if record.returned_at %}<div><dt>Returned</dt><dd>{{ record.returned_at|date:"M j, Y" }}</dd></div>{% endif %}
+  </dl>
+  {% if record.message %}
+    <div class="record-message"><p class="listing-meta muted">Borrower message</p><p>{{ record.message }}</p></div>
+  {% endif %}
+  {% if incoming %}
+    {% if record.status == "pending" %}
+      <div class="actions">
+        {% include "borrowing/action.html" with action="accept" label="Accept request" %}
+        {% include "borrowing/action.html" with action="decline" label="Decline request" button_style="danger-outline" confirm="This closes the request. The borrower will see it marked as declined." %}
+      </div>
+    {% elif record.status == "accepted" %}
+      {% include "borrowing/action.html" with action="pickup" label="Confirm pickup" %}
+    {% elif record.status == "borrowed" %}
+      {% include "borrowing/action.html" with action="return" label="Confirm return" %}
+    {% endif %}
+  {% elif record.status == "pending" or record.status == "accepted" %}
+    {% include "borrowing/action.html" with action="cancel" label="Cancel request" button_style="danger-outline" confirm="This closes your borrowing request. A reserved item becomes available again." %}
+  {% endif %}
+</article>

@@ -1,0 +1,23 @@
+<section class="panel" aria-labelledby="{{ heading_id }}">
+  <div class="panel-heading"><h2 id="{{ heading_id }}">{{ heading }}</h2></div>
+  {% if records %}
+    <ul class="activity-list">
+      {% for record in records %}
+        <li>
+          <div>
+            <a href="{% url 'items:detail' record.item.pk %}">{{ record.item.name }}</a>
+            {% if incoming %}
+              <small>From {{ record.borrower.username }} · Due {{ record.due_date|date:"M j" }}</small>
+            {% else %}
+              <small>Owner {{ record.item.owner.username }} · Due {{ record.due_date|date:"M j" }}</small>
+            {% endif %}
+          </div>
+          {% include "components/status.html" %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="empty">{{ empty_message }}</p>
+  {% endif %}
+  <div class="section-action"><a href="{% url route %}">{{ link_label }}</a></div>
+</section>

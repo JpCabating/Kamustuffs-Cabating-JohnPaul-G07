@@ -1,0 +1,14 @@
+{% load l10n %}
+{% if total %}
+  <ul class="analytics-list">
+    {% for label, count in breakdown %}
+      <li>
+        <span>{{ label }}</span>
+        <meter min="0" max="{{ total|unlocalize }}" value="{{ count|unlocalize }}" aria-hidden="true"></meter>
+        <strong>{{ count }}</strong>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p class="empty">{{ empty_message }}</p>
+{% endif %}

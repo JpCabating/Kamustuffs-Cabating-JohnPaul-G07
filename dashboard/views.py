@@ -140,6 +140,12 @@ def home(request):
             "transaction_labels": transaction_labels,
             "transaction_data": transaction_data,
 
+            "category_breakdown": [
+                (category.name, category.item_count) for category in categories
+            ],
+            "transaction_breakdown": list(zip(transaction_labels, transaction_data)),
+            "transaction_total": sum(transaction_data),
+
             "recent_transactions": recent_transactions,
 
             "recent_users": User.objects.order_by(
@@ -155,9 +161,22 @@ def home(request):
 
     elif request.user.role == User.Role.MEMBER:
 
+        current_statuses = (
+            BorrowRequest.Status.PENDING,
+            BorrowRequest.Status.ACCEPTED,
+            BorrowRequest.Status.BORROWED,
+        )
+        current_requests = BorrowRequest.objects.filter(
+            status__in=current_statuses,
+        ).select_related("item", "item__owner", "borrower")
+
         return render(
             request,
-            "dashboard/student.html"
+            "dashboard/student.html",
+            {
+                "outgoing": current_requests.filter(borrower=request.user)[:5],
+                "incoming": current_requests.filter(item__owner=request.user)[:5],
+            },
         )
 
     raise PermissionDenied
