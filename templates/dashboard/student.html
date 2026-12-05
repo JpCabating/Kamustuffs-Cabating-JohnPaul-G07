@@ -1,66 +1,18 @@
 {% extends "base.html" %}
-
-{% block title %}
-Student Dashboard | Kamustuffs
-{% endblock %}
-
+{% block title %}Member dashboard | Kamustuffs{% endblock %}
 {% block content %}
-
-<h1 class="page-title">
-  Welcome, {{ user.first_name|default:user.username }}!
-</h1>
-
-<p class="page-sub">
-  Here is your Kamustuffs overview.
-</p>
-
-<div class="stats">
-
-  <div class="stat">
-    <div class="num">{{ user.get_role_display }}</div>
-    <div class="label">Account Role</div>
+<header class="page-heading">
+  <div>
+    <h1>Welcome, {{ user.first_name|default:user.username }}</h1>
+    <p>Keep track of what you’re borrowing and what others want to borrow from you.</p>
   </div>
-
-  <div class="stat">
-    <div class="num">
-      {{ user.is_active|yesno:"Active,Inactive" }}
-    </div>
-    <div class="label">Account Status</div>
+  <div class="actions">
+    <a class="button" href="{% url 'items:list' %}">Browse items</a>
+    <a class="button secondary" href="{% url 'items:create' %}">Post an item</a>
   </div>
-
+</header>
+<div class="split member-activity">
+  {% include "components/activity_list.html" with records=outgoing heading_id="outgoing-title" heading="Your active requests" route="borrowing:my_requests" link_label="View all your requests" empty_message="You have no active borrowing requests." incoming=False %}
+  {% include "components/activity_list.html" with records=incoming heading_id="incoming-title" heading="Requests for your items" route="borrowing:incoming" link_label="Manage incoming requests" empty_message="You have no active requests for your items." incoming=True %}
 </div>
-
-<div class="card">
-
-  <div class="card-header">
-    My Account
-  </div>
-
-  <div class="card-body">
-
-    <dl>
-      <dt>Username</dt>
-      <dd>{{ user.username }}</dd>
-
-      <dt>Full Name</dt>
-      <dd>{{ user.get_full_name|default:"Not provided" }}</dd>
-
-      <dt>Email Address</dt>
-      <dd>{{ user.email }}</dd>
-
-      <dt>Role</dt>
-      <dd>{{ user.get_role_display }}</dd>
-
-      <dt>Member Since</dt>
-      <dd>{{ user.date_joined|date:"F d, Y" }}</dd>
-    </dl>
-
-    <a href="{% url 'accounts:profile' %}" class="btn">
-      Edit Profile
-    </a>
-
-  </div>
-
-</div>
-
 {% endblock %}

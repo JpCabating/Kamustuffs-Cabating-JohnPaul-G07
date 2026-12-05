@@ -1,516 +1,59 @@
-
 {% extends "base.html" %}
-
-{% block title %}
-Administrator Dashboard
-{% endblock %}
-
+{% block title %}Administrator dashboard | Kamustuffs{% endblock %}
 {% block content %}
+<header class="page-heading">
+  <div><h1>Administrator dashboard</h1><p>Monitor borrowing activity, inventory, and community accounts.</p></div>
+  <div class="actions">
+    <a class="button" href="{% url 'borrowing:transactions' %}">View transactions</a>
+    {% if user.is_staff %}<a class="button secondary" href="{% url 'admin:index' %}">Site administration</a>{% endif %}
+  </div>
+</header>
+<div class="page-stack">
+  <dl class="panel metrics" aria-label="Key figures">
+    <div class="metric"><dt>Pending requests</dt><dd><strong>{{ pending_requests }}</strong><small>Awaiting owner response</small></dd></div>
+    <div class="metric"><dt>Active transactions</dt><dd><strong>{{ active_transactions }}</strong><small>{{ completed_transactions }} returned</small></dd></div>
+    <div class="metric"><dt>Catalog items</dt><dd><strong>{{ total_items }}</strong><small>{{ available_items }} available · {{ reserved_items }} reserved · {{ borrowed_items }} borrowed</small></dd></div>
+    <div class="metric"><dt>Accounts</dt><dd><strong>{{ total_users }}</strong><small>{{ total_students }} members · {{ suspended_users }} inactive</small></dd></div>
+  </dl>
 
-<style>
-    .analytics-grid {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 16px;
-        margin-bottom: 24px;
-    }
+  <section class="panel" aria-labelledby="recent-title">
+    <div class="panel-heading"><h2 id="recent-title">Recent transactions</h2></div>
+    {% include "components/transaction_table.html" with records=recent_transactions table_heading="recent-title" empty_message="No borrowing transactions yet." %}
+  </section>
 
-    .analytics-stat {
-        background: white;
-        border: 1px solid #e5e7eb;
-        border-left: 4px solid #800020;
-        border-radius: 10px;
-        padding: 20px;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
-    }
+  <div class="admin-insights">
+    <section class="panel" aria-labelledby="status-title">
+      <div class="panel-heading"><h2 id="status-title">Transactions by status</h2></div>
+      {% include "components/breakdown.html" with breakdown=transaction_breakdown total=transaction_total empty_message="No transactions to summarize." %}
+    </section>
+    <section class="panel" aria-labelledby="category-title">
+      <div class="panel-heading"><h2 id="category-title">Items by category</h2></div>
+      {% include "components/breakdown.html" with breakdown=category_breakdown total=total_items empty_message="No catalog items to summarize." %}
+    </section>
+  </div>
 
-    .analytics-label {
-        font-size: 13px;
-        color: #6b7280;
-        margin-bottom: 8px;
-    }
-
-    .analytics-number {
-        font-size: 30px;
-        font-weight: 700;
-        color: #800020;
-    }
-
-    .chart-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 20px;
-        margin-bottom: 24px;
-    }
-
-    .chart-card {
-        background: white;
-        border: 1px solid #e5e7eb;
-        border-radius: 10px;
-        padding: 20px;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
-    }
-
-    .chart-card h3 {
-        color: #800020;
-        margin-top: 0;
-        margin-bottom: 20px;
-    }
-
-    .chart-container {
-        position: relative;
-        height: 280px;
-    }
-
-    .full-chart {
-        grid-column: 1 / -1;
-    }
-
-    .table-wrapper {
-        overflow-x: auto;
-    }
-
-    .transaction-status {
-        display: inline-block;
-        padding: 5px 10px;
-        border-radius: 20px;
-        font-size: 12px;
-        font-weight: 600;
-        background: #f3f4f6;
-        color: #374151;
-    }
-
-    .status-pending {
-        background: #fef3c7;
-        color: #92400e;
-    }
-
-    .status-accepted {
-        background: #dbeafe;
-        color: #1d4ed8;
-    }
-
-    .status-borrowed {
-        background: #fce7f3;
-        color: #800020;
-    }
-
-    .status-returned {
-        background: #dcfce7;
-        color: #166534;
-    }
-
-    .status-declined {
-        background: #fee2e2;
-        color: #991b1b;
-    }
-
-    .status-cancelled {
-        background: #e5e7eb;
-        color: #4b5563;
-    }
-
-    .analytics-empty {
-        text-align: center;
-        color: #6b7280;
-        padding: 20px;
-    }
-
-    @media (max-width: 900px) {
-        .analytics-grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-
-        .chart-grid {
-            grid-template-columns: 1fr;
-        }
-    }
-
-    @media (max-width: 480px) {
-        .analytics-grid {
-            grid-template-columns: 1fr;
-        }
-    }
-</style>
-
-<h1 class="page-title">Administrator Dashboard</h1>
-
-<p class="page-sub">
-    Welcome, {{ user.username }}.
-    Monitor Kamustuffs users, items and borrowing activities.
-</p>
-
-<div class="analytics-grid">
-
-    <div class="analytics-stat">
-        <div class="analytics-label">Total Users</div>
-        <div class="analytics-number">{{ total_users }}</div>
+  <section class="panel" aria-labelledby="users-title">
+    <div class="panel-heading"><h2 id="users-title">Recently registered accounts</h2></div>
+    <div class="table-region">
+      <table class="responsive-table" role="table" aria-labelledby="users-title">
+        <thead role="rowgroup">
+          <tr role="row"><th scope="col" role="columnheader">Username</th><th scope="col" role="columnheader">Email</th><th scope="col" role="columnheader">Role</th><th scope="col" role="columnheader">Status</th><th scope="col" role="columnheader">Joined</th></tr>
+        </thead>
+        <tbody role="rowgroup">
+          {% for account in recent_users %}
+            <tr role="row">
+              <td role="cell" data-label="Username"><span>{{ account.username }}</span></td>
+              <td role="cell" data-label="Email"><span>{{ account.email|default:"Not provided" }}</span></td>
+              <td role="cell" data-label="Role"><span>{{ account.get_role_display }}</span></td>
+              <td role="cell" data-label="Status"><span>{{ account.is_active|yesno:"Active,Inactive" }}</span></td>
+              <td role="cell" data-label="Joined"><time datetime="{{ account.date_joined|date:'c' }}">{{ account.date_joined|date:"M j, Y" }}</time></td>
+            </tr>
+          {% empty %}
+            <tr role="row"><td role="cell" colspan="5" class="empty">No registered accounts.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
-
-    <div class="analytics-stat">
-        <div class="analytics-label">Total Members</div>
-        <div class="analytics-number">{{ total_students }}</div>
-    </div>
-
-    <div class="analytics-stat">
-        <div class="analytics-label">Total Items</div>
-        <div class="analytics-number">{{ total_items }}</div>
-    </div>
-
-    <div class="analytics-stat">
-        <div class="analytics-label">Available Items</div>
-        <div class="analytics-number">{{ available_items }}</div>
-    </div>
-
-    <div class="analytics-stat">
-        <div class="analytics-label">Pending Requests</div>
-        <div class="analytics-number">{{ pending_requests }}</div>
-    </div>
-
-    <div class="analytics-stat">
-        <div class="analytics-label">Active Transactions</div>
-        <div class="analytics-number">{{ active_transactions }}</div>
-    </div>
-
-    <div class="analytics-stat">
-        <div class="analytics-label">Completed Transactions</div>
-        <div class="analytics-number">{{ completed_transactions }}</div>
-    </div>
-
-    <div class="analytics-stat">
-        <div class="analytics-label">Inactive Users</div>
-        <div class="analytics-number">{{ suspended_users }}</div>
-    </div>
-
+  </section>
 </div>
-
-<div class="chart-grid">
-
-    <div class="chart-card">
-        <h3>Item Availability</h3>
-
-        {% if total_items %}
-            <div class="chart-container">
-                <canvas id="availabilityChart"></canvas>
-            </div>
-        {% else %}
-            <p class="analytics-empty">
-                No items available for analysis yet.
-            </p>
-        {% endif %}
-    </div>
-
-    <div class="chart-card">
-        <h3>Items by Category</h3>
-
-        {% if total_items %}
-            <div class="chart-container">
-                <canvas id="categoryChart"></canvas>
-            </div>
-        {% else %}
-            <p class="analytics-empty">
-                No posted items yet.
-            </p>
-        {% endif %}
-    </div>
-
-    <div class="chart-card full-chart">
-        <h3>Borrowing Transaction Status</h3>
-
-        <div class="chart-container">
-            <canvas id="transactionChart"></canvas>
-        </div>
-    </div>
-
-</div>
-
-<div class="card">
-
-    <div class="card-header">
-        <h3>Recent Borrowing Transactions</h3>
-    </div>
-
-    <div class="card-body">
-
-        <div class="table-wrapper">
-
-            <table>
-                <thead>
-                    <tr>
-                        <th>Item</th>
-                        <th>Owner</th>
-                        <th>Borrower</th>
-                        <th>Status</th>
-                        <th>Request Date</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-
-                    {% for record in recent_transactions %}
-
-                    <tr>
-                        <td>{{ record.item.name }}</td>
-                        <td>{{ record.item.owner.username }}</td>
-                        <td>{{ record.borrower.username }}</td>
-
-                        <td>
-                            <span class="transaction-status status-{{ record.status }}">
-                                {{ record.get_status_display }}
-                            </span>
-                        </td>
-
-                        <td>
-                            {{ record.request_date|date:"M d, Y" }}
-                        </td>
-                    </tr>
-
-                    {% empty %}
-
-                    <tr>
-                        <td colspan="5" class="analytics-empty">
-                            No borrowing transactions yet.
-                        </td>
-                    </tr>
-
-                    {% endfor %}
-
-                </tbody>
-            </table>
-
-        </div>
-
-        <a href="{% url 'borrowing:transactions' %}" class="btn">
-            View All Transactions
-        </a>
-
-    </div>
-
-</div>
-
-<div class="card">
-
-    <div class="card-header">
-        <h3>Recently Registered Users</h3>
-    </div>
-
-    <div class="card-body">
-
-        <div class="table-wrapper">
-
-            <table>
-
-                <thead>
-                    <tr>
-                        <th>Username</th>
-                        <th>Email</th>
-                        <th>Role</th>
-                        <th>Status</th>
-                        <th>Date Joined</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-
-                    {% for account in recent_users %}
-
-                    <tr>
-                        <td>{{ account.username }}</td>
-                        <td>{{ account.email }}</td>
-                        <td>{{ account.get_role_display }}</td>
-
-                        <td>
-                            {% if account.is_active %}
-                                Active
-                            {% else %}
-                                Inactive
-                            {% endif %}
-                        </td>
-
-                        <td>
-                            {{ account.date_joined|date:"M d, Y" }}
-                        </td>
-                    </tr>
-
-                    {% empty %}
-
-                    <tr>
-                        <td colspan="5">No users found.</td>
-                    </tr>
-
-                    {% endfor %}
-
-                </tbody>
-
-            </table>
-
-        </div>
-
-    </div>
-
-</div>
-
-{{ availability_labels|json_script:"availability-labels" }}
-{{ availability_data|json_script:"availability-data" }}
-
-{{ category_labels|json_script:"category-labels" }}
-{{ category_counts|json_script:"category-counts" }}
-
-{{ transaction_labels|json_script:"transaction-labels" }}
-{{ transaction_data|json_script:"transaction-data" }}
-
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
-
-<script>
-
-    function getChartData(id) {
-        return JSON.parse(
-            document.getElementById(id).textContent
-        );
-    }
-
-    if (typeof Chart !== "undefined") {
-
-        const availabilityCanvas =
-            document.getElementById("availabilityChart");
-
-        if (availabilityCanvas) {
-
-            new Chart(availabilityCanvas, {
-                type: "doughnut",
-
-                data: {
-                    labels: getChartData("availability-labels"),
-
-                    datasets: [{
-                        data: getChartData("availability-data"),
-
-                        backgroundColor: [
-                            "#27865b",
-                            "#d4a017",
-                            "#800020"
-                        ],
-
-                        borderWidth: 2
-                    }]
-                },
-
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    cutout: "65%",
-
-                    plugins: {
-                        legend: {
-                            position: "bottom"
-                        }
-                    }
-                }
-            });
-        }
-
-        const categoryCanvas =
-            document.getElementById("categoryChart");
-
-        if (categoryCanvas) {
-
-            new Chart(categoryCanvas, {
-                type: "bar",
-
-                data: {
-                    labels: getChartData("category-labels"),
-
-                    datasets: [{
-                        label: "Items",
-                        data: getChartData("category-counts"),
-                        backgroundColor: "#800020",
-                        borderRadius: 5
-                    }]
-                },
-
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    indexAxis: "y",
-
-                    scales: {
-                        x: {
-                            beginAtZero: true,
-                            ticks: {
-                                precision: 0
-                            }
-                        }
-                    },
-
-                    plugins: {
-                        legend: {
-                            display: false
-                        }
-                    }
-                }
-            });
-        }
-
-        const transactionCanvas =
-            document.getElementById("transactionChart");
-
-        if (transactionCanvas) {
-
-            new Chart(transactionCanvas, {
-                type: "bar",
-
-                data: {
-                    labels: getChartData("transaction-labels"),
-
-                    datasets: [{
-                        label: "Transactions",
-                        data: getChartData("transaction-data"),
-
-                        backgroundColor: [
-                            "#d4a017",
-                            "#3677b5",
-                            "#800020",
-                            "#27865b",
-                            "#c34b4b",
-                            "#888888"
-                        ],
-
-                        borderRadius: 5
-                    }]
-                },
-
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            ticks: {
-                                precision: 0
-                            }
-                        }
-                    },
-
-                    plugins: {
-                        legend: {
-                            display: false
-                        }
-                    }
-                }
-            });
-        }
-
-    } else {
-
-        document.querySelectorAll(".chart-container").forEach(
-            function(container) {
-                container.textContent =
-                    "Charts unavailable. Check your internet connection.";
-            }
-        );
-    }
-
-</script>
-
 {% endblock %}

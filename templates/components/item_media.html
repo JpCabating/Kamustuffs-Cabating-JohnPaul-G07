@@ -1,0 +1,6 @@
+<div class="item-media{% if not item.photo %} no-photo{% endif %}">
+  {% if item.photo %}
+    <img src="{{ item.photo.url }}" alt="{{ item.name }}"{% if not detail_photo %} loading="lazy"{% endif %}>
+  {% endif %}
+  <span class="photo-placeholder"{% if item.photo %} hidden{% endif %}>No photo</span>
+</div>

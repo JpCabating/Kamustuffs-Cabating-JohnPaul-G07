@@ -1,57 +1,24 @@
-{% extends "base.html" %} {% block title %}My Profile | Kamustuffs{% endblock %}
+{% extends "base.html" %}
+{% block title %}Profile | Kamustuffs{% endblock %}
 {% block content %}
-
-<h1 class="page-title">My Profile</h1>
-
-<p class="page-sub">View and manage your personal information.</p>
-
-<div class="card">
-  <div class="card-header">
-    <h2>Personal Information</h2>
-  </div>
-
-  <div class="card-body">
-    <form method="post" novalidate>
-      {% csrf_token %} {{ form.non_field_errors }}
-
-      <label for="{{ form.first_name.id_for_label }}"> First Name </label>
-
-      {{ form.first_name }} {{ form.first_name.errors }}
-
-      <label for="{{ form.last_name.id_for_label }}"> Last Name </label>
-
-      {{ form.last_name }} {{ form.last_name.errors }}
-
-      <br /><br />
-
-      <button class="btn" type="submit">Save Changes</button>
+<header class="page-heading"><div><h1>Profile</h1><p>Update your name or change the username you use to log in.</p></div></header>
+<div class="split">
+  <section class="panel stack" aria-labelledby="personal-title">
+    <h2 id="personal-title">Personal information</h2>
+    <form method="post" class="form-stack" novalidate>
+      {% csrf_token %}
+      {% include "components/fields.html" %}
+      <div class="actions"><button class="button" type="submit">Save changes</button></div>
     </form>
-  </div>
-</div>
-
-<div class="card">
-  <div class="card-header">
-    <h2>Account Information</h2>
-  </div>
-
-  <div class="card-body">
-    <dl>
-      <dt>School Email</dt>
-      <dd>{{ user.school_email }}</dd>
-
-      <dt>Role</dt>
-      <dd>{{ user.get_role_display }}</dd>
-
-      <dt>Trust Score</dt>
-      <dd>{{ user.trust_score }}</dd>
-
-      <dt>Account Status</dt>
-      <dd>{{ user.get_status_display }}</dd>
-
-      <dt>Member Since</dt>
-      <dd>{{ user.created_at|date:"F d, Y" }}</dd>
+  </section>
+  <section class="panel stack" aria-labelledby="account-title">
+    <h2 id="account-title">Account information</h2>
+    <dl class="metadata">
+      <div><dt>Email address</dt><dd>{{ user.email|default:"Not provided" }}</dd></div>
+      <div><dt>Role</dt><dd>{{ user.get_role_display }}</dd></div>
+      <div><dt>Account status</dt><dd>{{ user.is_active|yesno:"Active,Inactive" }}</dd></div>
+      <div><dt>Member since</dt><dd>{{ user.date_joined|date:"M j, Y" }}</dd></div>
     </dl>
-  </div>
+  </section>
 </div>
-
 {% endblock %}
