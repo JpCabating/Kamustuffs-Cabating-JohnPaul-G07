@@ -1,0 +1,7 @@
+{% load static %}
+<a class="brand" href="{% if user.is_authenticated %}{% url 'dashboard:home' %}{% else %}{% url 'accounts:login' %}{% endif %}" aria-label="Kamustuffs home">
+  <svg class="brand-symbol" viewBox="112 353 244 309" width="21" height="26" aria-hidden="true" focusable="false">
+    <image href="{% static 'kamustuffs/kamustuffs-logo.png' %}" width="1536" height="1024"/>
+  </svg>
+  <span class="brand-wordmark">Kamu<span>stuffs</span></span>
+</a>

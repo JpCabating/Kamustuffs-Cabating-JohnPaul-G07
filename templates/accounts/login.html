@@ -1,21 +1,24 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Log in | Kamustuffs{% endblock %}
+{% block guest_header %}{% endblock %}
+{% block main_class %} login-main{% endblock %}
 {% block content %}
-  <div class="card-header">
-    <h2>Welcome back</h2>
-    <p>Log in to continue to Kamustuffs.</p>
+<div class="login-layout">
+  <div class="login-brand">
+    <img src="{% static 'kamustuffs/kamustuffs-symbol.svg' %}" alt="" width="36" height="45">
+    <p class="brand-wordmark">Kamu<span>stuffs</span></p>
+    <p class="login-slogan">Borrow what you need. Share what you can.</p>
   </div>
-  <div class="card-body">
-    {% for message in messages %}<div class="msg">{{ message }}</div>{% endfor %}
-    <form method="post" novalidate>
+  <section class="panel auth-panel" aria-labelledby="login-title">
+    <header class="page-heading"><h1 id="login-title">Log in</h1></header>
+    <form method="post" class="form-stack" novalidate>
       {% csrf_token %}
-      {% if form.non_field_errors %}<div class="msg alert-error">{{ form.non_field_errors }}</div>{% endif %}
-      {% for field in form %}
-        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-        {{ field }}{{ field.errors }}
-      {% endfor %}
-      <button type="submit" class="btn">Log in</button>
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      {% include "components/fields.html" %}
+      <button class="button" type="submit">Log in</button>
     </form>
-    <p class="alt">No account yet? <a href="{% url 'accounts:register' %}">Register</a></p>
-  </div>
+    <p class="auth-switch">New to Kamustuffs? <a href="{% url 'accounts:register' %}">Create an account</a></p>
+  </section>
+</div>
 {% endblock %}

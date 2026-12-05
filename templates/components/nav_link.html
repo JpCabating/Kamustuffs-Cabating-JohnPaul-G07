@@ -1,0 +1,3 @@
+{% with current=request.resolver_match %}
+<a href="{% url route %}"{% if current.view_name == route %} aria-current="page"{% elif namespace and current.namespace == namespace %} aria-current="true"{% elif section and current.view_name == section %} aria-current="true"{% endif %}>{{ label }}</a>
+{% endwith %}

@@ -14,6 +14,8 @@ db.sqlite3
 .env
 .env.*
 !.env.example
+*.pem
+*.key
 
 # IDE settings
 .vscode/
@@ -21,3 +23,7 @@ db.sqlite3
 
 # Uploaded media
 media/
+
+# Collected static files and local logs
+staticfiles/
+*.log

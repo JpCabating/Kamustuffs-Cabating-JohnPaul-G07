@@ -1,94 +1,51 @@
 {% extends "base.html" %}
-
-{% block title %}
-Available Items
-{% endblock %}
-
+{% block title %}Browse items | Kamustuffs{% endblock %}
 {% block content %}
-
-<h1 class="page-title">Browse Items</h1>
-<p class="page-sub">Find items available for borrowing.</p>
-
-{% if user.role == "member" %}
-<a href="{% url 'items:create' %}" class="btn">
-    + Post an Item
-</a>
-{% endif %}
-
-<div class="card" style="margin-top: 20px;">
-    <div class="card-body">
-
-        <form method="get" style="display: flex; gap: 10px; flex-wrap: wrap;">
-            <input type="text" name="q" value="{{ query }}" placeholder="Search items...">
-
-            <select name="category">
-                <option value="">All Categories</option>
-
-                {% for category in categories %}
-                {% if selected_category == category.id|stringformat:"s" %}
-                <option value="{{ category.id }}" selected>
-                    {{ category.name }}
-                </option>
-                {% else %}
-                <option value="{{ category.id }}">
-                    {{ category.name }}
-                </option>
-                {% endif %}
-                {% endfor %}
-            </select>
-
-            <button type="submit" class="btn">Search</button>
-            <a href="{% url 'items:list' %}">Clear</a>
-        </form>
-
+<header class="page-heading">
+  <div><h1>Browse items</h1><p>Search the community catalog and check what’s available to borrow.</p></div>
+  {% if user.role == "member" %}<a href="{% url 'items:create' %}" class="button">Post an item</a>{% endif %}
+</header>
+<div class="page-stack">
+  <form method="get" role="search" class="panel filters{% if query or selected_category %} has-clear{% endif %}" aria-label="Item catalog">
+    <div class="field"><label for="catalog-query">Search items</label>
+      <input type="search" id="catalog-query" name="q" value="{{ query }}" placeholder="Name or description">
     </div>
-</div>
-
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; margin-top: 20px;">
-
-    {% for item in items %}
-
-    <div class="card">
-
-        {% if item.photo %}
-        <img src="{{ item.photo.url }}" alt="{{ item.name }}" style="width: 100%; height: 180px; object-fit: cover;">
-        {% else %}
-        <div style="height: 180px; background: #eeeeee; color: #666; display: grid; place-items: center;">
-            No Image
-        </div>
-        {% endif %}
-
-        <div class="card-body">
-
-            <h2>{{ item.name }}</h2>
-
-            <p>{{ item.category.name }}</p>
+    <div class="field"><label for="catalog-category">Category</label>
+      <select id="catalog-category" name="category">
+        <option value="">All categories</option>
+        {% for category in categories %}
+          <option value="{{ category.id }}"{% if selected_category == category.id|stringformat:"s" %} selected{% endif %}>{{ category.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="actions">
+      <button class="button" type="submit">Search</button>
+      {% if query or selected_category %}<a class="button secondary" href="{% url 'items:list' %}">Clear filters</a>{% endif %}
+    </div>
+  </form>
+  {% if items %}
+    <div class="catalog">
+      {% for item in items %}
+        <article class="item-card">
+          {% include "components/item_media.html" %}
+          <div class="item-card-body">
+            <p class="muted listing-meta">{{ item.category.name }}</p>
+            <h2><a href="{% url 'items:detail' item.pk %}">{{ item.name }}</a></h2>
             <p>{{ item.description|truncatewords:15 }}</p>
-
-            <p>Owner: {{ item.owner.username }}</p>
-
-            <p>
-                <strong>Status:</strong>
-                {{ item.get_status_display }}
-            </p>
-
-            <a href="{% url 'items:detail' item.pk %}" class="btn">
-                View Details
-            </a>
-
-        </div>
+            <p class="muted listing-meta">Owner {{ item.owner.username }}</p>
+          </div>
+          <div class="catalog-status">{% include "components/status.html" with record=item only %}</div>
+        </article>
+      {% endfor %}
     </div>
-
-    {% empty %}
-
-    <div class="card">
-        <div class="card-body">
-            <p>No items found.</p>
-        </div>
-    </div>
-
-    {% endfor %}
-
+  {% else %}
+    <section class="panel stack">
+      {% if query or selected_category %}
+        <h2>No matching items</h2><p class="empty">Try another search or clear your filters.</p>
+      {% else %}
+        <h2>No items posted yet</h2><p class="empty">Items posted by members will appear here.</p>
+      {% endif %}
+    </section>
+  {% endif %}
 </div>
-
 {% endblock %}

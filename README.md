@@ -199,6 +199,8 @@ Changes are integrated through GitHub pull requests.
 
 ## Documentation
 
+For hosted deployment, see the [PD4 Render deployment runbook](docs/PD4-Render-Deployment.md).
+
 Project deliverable reports are maintained in the `docs/` directory.
 
 - PD2 – Core Feature Vertical Slice

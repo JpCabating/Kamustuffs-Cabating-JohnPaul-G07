@@ -29,9 +29,21 @@ class ProfileForm(forms.ModelForm):
         model = User
 
         fields = (
+            "username",
             "first_name",
             "last_name",
         )
+
+    def clean_username(self):
+        username = self.cleaned_data["username"]
+        if username != self.instance.username and User.objects.filter(
+            username__iexact=username
+        ).exclude(pk=self.instance.pk).exists():
+            raise ValidationError(
+                User._meta.get_field("username").error_messages["unique"],
+                code="unique",
+            )
+        return username
 
     def clean_first_name(self):
 

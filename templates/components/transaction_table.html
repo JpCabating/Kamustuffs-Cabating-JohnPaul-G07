@@ -1,0 +1,28 @@
+<div class="table-region">
+  <table class="responsive-table" role="table" aria-labelledby="{{ table_heading }}">
+    <thead role="rowgroup">
+      <tr role="row">
+        <th scope="col" role="columnheader">Item</th>
+        <th scope="col" role="columnheader">Owner</th>
+        <th scope="col" role="columnheader">Borrower</th>
+        <th scope="col" role="columnheader">Status</th>
+        <th scope="col" role="columnheader">Requested</th>
+        <th scope="col" role="columnheader">Return due</th>
+      </tr>
+    </thead>
+    <tbody role="rowgroup">
+      {% for record in records %}
+        <tr role="row">
+          <td role="cell" data-label="Item"><a href="{% url 'items:detail' record.item.pk %}">{{ record.item.name }}</a></td>
+          <td role="cell" data-label="Owner"><span>{{ record.item.owner.username }}</span></td>
+          <td role="cell" data-label="Borrower"><span>{{ record.borrower.username }}</span></td>
+          <td role="cell" data-label="Status">{% include "components/status.html" %}</td>
+          <td role="cell" data-label="Requested"><time datetime="{{ record.request_date|date:'c' }}">{{ record.request_date|date:"M j, Y" }}</time></td>
+          <td role="cell" data-label="Return due"><time datetime="{{ record.due_date|date:'Y-m-d' }}">{{ record.due_date|date:"M j, Y" }}</time></td>
+        </tr>
+      {% empty %}
+        <tr role="row"><td role="cell" colspan="6" class="empty">{{ empty_message }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

@@ -1,40 +1,14 @@
 {% extends "base.html" %}
-
-{% block title %}
-Delete Item
-{% endblock %}
-
+{% block title %}Delete item | Kamustuffs{% endblock %}
 {% block content %}
-
-<h1 class="page-title">Delete Item</h1>
-
-<div class="card">
-    <div class="card-body">
-
-        <h2>Are you sure?</h2>
-
-        <p>
-            You are about to delete
-            <strong>{{ item.name }}</strong>.
-        </p>
-
-        <p>This action cannot be undone.</p>
-
-        <form method="post">
-
-            {% csrf_token %}
-
-            <button type="submit" class="btn" style="background: #b91c1c; color: white;">
-                Confirm Delete
-            </button>
-
-            <a href="{% url 'items:detail' item.pk %}" class="btn">
-                Cancel
-            </a>
-
-        </form>
-
-    </div>
-</div>
-
+<header class="page-heading"><h1>Delete item</h1></header>
+<section class="panel narrow stack" aria-labelledby="delete-title">
+  <h2 id="delete-title">{{ item.name }}</h2>
+  <p class="notice error">Deleting this item removes it from the catalog. This action is permanent.</p>
+  <form method="post" class="actions">
+    {% csrf_token %}
+    <a class="button secondary" href="{% url 'items:detail' item.pk %}">Keep item</a>
+    <button class="button danger" type="submit">Delete item</button>
+  </form>
+</section>
 {% endblock %}

@@ -1,0 +1,11 @@
+{% if confirm %}
+  <details class="confirm-action" data-confirm="{{ confirm }}" data-confirm-title="{{ label }}">
+    <summary class="button danger-outline">{{ label }}</summary>
+    <div class="inline-confirm stack">
+      <p>{{ confirm }}</p>
+      {% include "borrowing/action_form.html" with button_style="danger" %}
+    </div>
+  </details>
+{% else %}
+  {% include "borrowing/action_form.html" %}
+{% endif %}

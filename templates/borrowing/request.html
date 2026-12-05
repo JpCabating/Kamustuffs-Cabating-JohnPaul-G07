@@ -1,69 +1,22 @@
 {% extends "base.html" %}
-
-{% block title %}
-Request to Borrow
-{% endblock %}
-
+{% block title %}Request to borrow | Kamustuffs{% endblock %}
 {% block content %}
-
-<h1 class="page-title">Request to Borrow</h1>
-<p class="page-sub">Send a borrowing request to the item owner.</p>
-
-<div class="card">
-    <div class="card-body">
-
-        <h2>{{ item.name }}</h2>
-
-        {% if item.photo %}
-        <img src="{{ item.photo.url }}" alt="{{ item.name }}"
-            style="width: 100%; max-width: 250px; object-fit: contain;">
-        {% endif %}
-
-        <p>Owner: {{ item.owner.username }}</p>
-        <p>Category: {{ item.category.name }}</p>
-        <p>{{ item.description }}</p>
-
-        <hr>
-
-        <form method="post">
-
-            {% csrf_token %}
-
-            {{ form.non_field_errors }}
-
-            {% for field in form %}
-
-            <div style="margin-bottom: 18px;">
-
-                <label for="{{ field.id_for_label }}">
-                    <strong>{{ field.label }}</strong>
-                </label>
-
-                <div style="margin-top: 6px;">
-                    {{ field }}
-                </div>
-
-                {% for error in field.errors %}
-                <p style="color: #b91c1c;">
-                    {{ error }}
-                </p>
-                {% endfor %}
-
-            </div>
-
-            {% endfor %}
-
-            <button type="submit" class="btn">
-                Send Request
-            </button>
-
-            <a href="{% url 'items:detail' item.pk %}" class="btn">
-                Cancel
-            </a>
-
-        </form>
-
+<header class="page-heading">
+  <div><h1>Request to borrow</h1><p>Choose a return date and send your request to the owner.</p></div>
+</header>
+<section class="request-summary narrow" aria-labelledby="request-item">
+  <h2 id="request-item"><a href="{% url 'items:detail' item.pk %}">{{ item.name }}</a></h2>
+  <p class="muted">{{ item.category.name }} · Owned by {{ item.owner.username }}</p>
+  <p class="item-description">{{ item.description }}</p>
+</section>
+<section class="panel narrow" aria-label="Request to borrow">
+  <form class="form-stack" method="post">
+    {% csrf_token %}
+    {% include "components/fields.html" %}
+    <div class="actions">
+      <button class="button" type="submit">Send request</button>
+      <a class="button secondary" href="{% url 'items:detail' item.pk %}">Cancel</a>
     </div>
-</div>
-
+  </form>
+</section>
 {% endblock %}
